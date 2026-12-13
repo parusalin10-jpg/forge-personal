@@ -66,6 +66,45 @@ function calendar(){
       data.schedule.filter(s=>s.date.startsWith(viewed.slice(0,7))).sort((a,b)=>a.date.localeCompare(b.date)).map(scheduleRow).join('')||'<p>Нет запланированных тренировок</p>'))+
     btn('История тренировок',"go('history')",'full')
 }
+function scheduleDay(date){
+  const names=[...new Set(data.plans.map(p=>p.name.trim()).filter(Boolean))]
+  const current=data.plans[selected]?.name.trim()
+  const dialog=document.createElement('dialog')
+  dialog.setAttribute('aria-labelledby','scheduleTitle')
+  dialog.innerHTML=`<form method="dialog">
+    <h2 id="scheduleTitle">Запланировать тренировку</h2>
+    <p class="lime">${longDate(date)}</p>
+    <label ${names.length?'':'hidden'}>Мои планы
+      <select name="plan">
+        ${names.map(n=>`<option value="${esc(n)}" ${n===current?'selected':''}>${esc(n)}</option>`).join('')}
+        <option value="">Своё название</option>
+      </select>
+    </label>
+    <label>Название тренировки<input name="custom" required pattern=".*\\S.*" placeholder="Введите название"></label>
+    <div class="row"><button type="button">Отмена</button>
+      <button type="submit" class="primary">Добавить</button></div>
+  </form>`
+  const form=dialog.querySelector('form')
+  const {plan,custom}=form.elements
+  function toggleCustom(){
+    custom.disabled=custom.parentElement.hidden=!!plan.value
+  }
+  toggleCustom()
+  plan.onchange=toggleCustom
+  form.querySelector('button').onclick=()=>dialog.close()
+  dialog.onclose=()=>dialog.remove()
+  form.onsubmit=e=>{
+    e.preventDefault()
+    const name=plan.value||custom.value.trim()
+    if(!name)return
+    data.schedule.push({date,name})
+    save()
+    dialog.close()
+    pickDate(date)
+  }
+  document.body.append(dialog)
+  dialog.showModal()
+}
 function syncDate(){
   if(!data||document.hidden)return
   const now=day()
